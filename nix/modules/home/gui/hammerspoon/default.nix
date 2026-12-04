@@ -9,7 +9,7 @@ let
   hammerspoon = pkgs.brewCasks.hammerspoon;
 in
 {
-  config = lib.mkIf pkgs.stdenv.isDarwin {
+  config = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     home.packages = [ hammerspoon ];
 
     xdg.configFile."hammerspoon/init.lua".source = ./init.lua;
