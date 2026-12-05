@@ -1,11 +1,12 @@
-{ name
-, pkgs
-, disko
-, flake
-, configurationName
-, user
-, disk
-, protectedPartitionIds ? [ ]
+{
+  name,
+  pkgs,
+  disko,
+  flake,
+  configurationName,
+  user,
+  disk,
+  protectedPartitionIds ? [ ],
 }:
 let
   inherit (pkgs.lib) concatStringsSep escapeShellArg;
@@ -30,7 +31,8 @@ let
       export systemDisk=${escapeShellArg disk.device}
       export partitionLabels=${escapeShellArg (concatStringsSep " " partitionLabels)}
       export protectedPartitions=${escapeShellArg (concatStringsSep " " protectedPartitionIds)}
-    '' + builtins.readFile ./install.sh;
+    ''
+    + builtins.readFile ./install.sh;
   };
 in
 {

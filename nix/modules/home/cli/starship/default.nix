@@ -22,13 +22,14 @@ in
 
     colors = lib.mkOption {
       type = lib.types.submodule {
-        options = lib.mapAttrs
-          (name: _: lib.mkOption {
+        options = lib.mapAttrs (
+          name: _:
+          lib.mkOption {
             type = lib.types.str;
             default = themeColors.${name};
             description = "Starship color for ${name}. Accepts a named, indexed, or hex color.";
-          })
-          themes.terminal;
+          }
+        ) themes.terminal;
       };
       default = { };
       description = "Color overrides for the selected Starship theme.";
