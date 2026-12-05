@@ -13,6 +13,10 @@
 
   # installed via determinate
   nix.enable = false;
+  environment.etc."nix/nix.custom.conf".text = ''
+    min-free = 80G
+    max-free = 100G
+  '';
 
   brew-nix.enable = true;
 
