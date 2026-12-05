@@ -41,6 +41,8 @@ while (( $# > 0 )); do
   esac
 done
 
+printf '%s\n' '[installer] Checking the live environment, target disk and key backup location' >&2
+
 # 初期化・マウント・UEFI 起動項目の登録には root 権限が必要。
 (( EUID == 0 )) || fail 'Run this installer as root.'
 
@@ -129,6 +131,7 @@ check_key_bundle() {
 printf 'Target: %s -> %s\n' "$systemDisk" "$device"
 lsblk -o NAME,MODEL,SERIAL,SIZE,TYPE,FSTYPE,PARTLABEL,PARTUUID,MOUNTPOINTS -- "$device"
 if "$check_only"; then
+  printf '%s\n' '[installer] Checking the target mount point, disk layout and Secure Boot keys' >&2
   check_mount_target
   check_disk
   check_key_bundle
@@ -139,9 +142,11 @@ fi
 # システムのビルドに成功してから初期化に進む。Disko CLI も消去前にスクリプトをビルドする。
 nix_flags=(--extra-experimental-features 'nix-command flakes' --no-update-lock-file --no-link --print-out-paths)
 flake="path:$installationFlake"
+printf '[installer] Building the NixOS system for %s\n' "$installationConfiguration" >&2
 system=$(nix build "${nix_flags[@]}" "$flake#nixosConfigurations.$installationConfiguration.config.system.build.toplevel")
 
 # 固定の /mnt を共有するため、初期化からアンマウントまでインストーラーを一件ずつ実行する。
+printf '%s\n' '[installer] Checking the target mount point, disk layout and Secure Boot keys' >&2
 umask 077
 exec {mount_lock}>/run/nixos-installer.lock
 flock -n "$mount_lock" || fail 'Another NixOS installation is in progress.'
@@ -150,21 +155,30 @@ check_key_bundle
 # システムのビルド中に接続状況が変わる場合に備え、Disko を呼ぶ前に対象ディスクを再検査する。
 check_disk
 mkdir -p -- "$target"
-trap 'if mountpoint -q "$target"; then umount -R "$target"; fi' EXIT
+trap '
+  if mountpoint -q "$target"; then
+    printf "%s\n" "[installer] Unmounting the target filesystems" >&2
+    umount -R "$target"
+  fi
+' EXIT
 
 # ここで初めてディスクを初期化する。ルートと ESP の両方がマウントされてから先へ進み、
 # ライブ環境の一時領域に鍵やインストール結果を書き込むことを防ぐ。
+printf '%s\n' '[installer] Preparing the target disk with Disko (confirmation required)' >&2
 DISKO_SKIP_SWAP=1 disko --mode destroy,format,mount --flake "$flake#$installationConfiguration" < /dev/tty
 if ! mountpoint -q "$target" || ! mountpoint -q "$target/boot"; then
   fail 'Disko did not mount the root and EFI filesystems.'
 fi
 # nixos-install は新しい環境の /var/lib/sbctl を使って Limine を署名するため、先に鍵を配置する。
+printf '%s\n' '[installer] Restoring the Secure Boot keys' >&2
 install -d -m 0700 "$target/var/lib/sbctl"
 cp -R --no-preserve=mode,ownership -- "$key_bundle/." "$target/var/lib/sbctl/"
+printf '%s\n' '[installer] Installing NixOS' >&2
 nixos-install --no-channel-copy --no-root-password --system "$system" --root "$target"
 
 # 新しい環境の sbctl と復元した鍵で署名を確認する。検証結果が出力に含まれるため、
 # 終了コードに加えて署名済みの表示も確認する。UEFI が署名を信頼するかは実機起動で確認する。
+printf '%s\n' '[installer] Verifying the Limine signature' >&2
 target_system=/nix/var/nix/profiles/system/sw/bin
 verification=$(nixos-enter --root "$target" -- \
   "$target_system/sbctl" verify /boot/EFI/limine/BOOTX64.EFI)
@@ -173,5 +187,6 @@ grep -Fq '/boot/EFI/limine/BOOTX64.EFI is signed' <<< "$verification" ||
   fail 'Limine signature verification failed. Review the installation before rebooting.'
 
 # 初回ログイン用のパスワードを、新しい環境のアカウントに対話で設定する。
+printf '%s\n' '[installer] Setting the initial login password' >&2
 nixos-enter --root "$target" -- "$target_system/passwd" "$installationUser"
 printf '%s\n' 'Installation completed. Shut down, remove the USB, then follow the Secure Boot checks.'
