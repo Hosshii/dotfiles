@@ -102,6 +102,8 @@ nix run --refresh home-manager#home-manager -- switch --flake "github:Hosshii/do
 
 `hosshii-nixos` は Disko が生成するホスト別の GPT ラベルを使う。旧ディスク構成からの移行や SSD 交換時は、公式 NixOS USB から `install-hosshii-nixos` を実行する。インストーラーは対象の NixOS SSD の全データを消去する。Windows は別の SSD と EFI システムパーティションに保持する。対象ディスクは [`host.nix`](hosts/hosshii-nixos/host.nix) の `systemDisk`、マウント先は `/mnt`。
 
+インストーラーは Home Manager を省いた `hosshii-nixos-install` をビルドし、成功してから SSD を初期化する。USB のライブ環境で容量が気になる場合は、`df -h /nix/store /tmp /` で空きを確認する。Codex などの開発ツールは初回ログイン後に通常構成を適用すると入る。
+
 1. NixOS の個人データをバックアップし、`sudo efibootmgr -v` で起動順を控える。Secure Boot の署名鍵は `/var/lib/sbctl` を `sbctl` ディレクトリごとアーカイブして別端末に暗号化して保管し、取り出せることを確認する。既存の鍵がなければ、稼働中の NixOS の `nix/` で `sudo nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#sbctl --command sbctl create-keys` を実行してから保管する。
 
    ```bash
@@ -130,6 +132,12 @@ nix run --refresh home-manager#home-manager -- switch --flake "github:Hosshii/do
    ```
 
 5. USB を外し、Limine から NixOS と Windows の起動を確認する。署名鍵が UEFI に登録済みなら再利用する。初回登録時は UEFI を Setup Mode にし、NixOS の `sudo sbctl status` で確認してから `sudo sbctl enroll-keys --microsoft --firmware-builtin` を実行する。UEFI で Secure Boot を有効にし、Limine を起動順の先頭に設定する。再起動後、NixOS の `sudo sbctl status` と Windows の `msinfo32` で有効を確認する。
+
+6. インストールした NixOS にログインし、通常の環境を使い始めるときに、このリポジトリの `nix/` ディレクトリで以下を実行する。
+
+   ```bash
+   sudo nixos-rebuild switch --flake .#hosshii-nixos
+   ```
 
 #### インストール済み環境の更新
 

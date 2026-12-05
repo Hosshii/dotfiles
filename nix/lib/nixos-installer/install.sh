@@ -2,7 +2,7 @@
 
 usage() {
   cat <<USAGE
-Usage: install-$installationConfiguration [--check] --keys DIRECTORY
+Usage: ${0##*/} [--check] --keys DIRECTORY
 
 Run as root from the official NixOS USB, booted in UEFI mode.
 DIRECTORY is the extracted /var/lib/sbctl backup.

@@ -1,4 +1,5 @@
-{ pkgs
+{ name
+, pkgs
 , disko
 , flake
 , configurationName
@@ -8,7 +9,6 @@
 }:
 let
   inherit (pkgs.lib) concatStringsSep escapeShellArg;
-  name = "install-${configurationName}";
   partitionLabels = map (partition: partition.label) (builtins.attrValues disk.content.partitions);
   installer = pkgs.writeShellApplication {
     inherit name;
