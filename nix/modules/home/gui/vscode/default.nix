@@ -10,19 +10,14 @@
       # バグでプロファイル内に設定できない
       # https://github.com/nix-community/home-manager/issues/7880
       extensions = with pkgs.vscode-extensions; [
-        streetsidesoftware.code-spell-checker
+        jnoortheen.nix-ide
         ms-vscode-remote.remote-containers
         ms-azuretools.vscode-docker
-        tamasfe.even-better-toml
-        mhutchie.git-graph
-        donjayamanne.githistory
-        jnoortheen.nix-ide
         ms-vscode-remote.remote-ssh
         ms-vscode-remote.remote-ssh-edit
         ms-vscode.remote-explorer
         rust-lang.rust-analyzer
         vscodevim.vim
-        redhat.vscode-yaml
       ];
 
       # バグでファイルを設定できない
