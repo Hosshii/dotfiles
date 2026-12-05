@@ -4,6 +4,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-darwin = {
       url = "github:LnL7/nix-darwin";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -44,6 +49,7 @@
     {
       inherit (macbook) darwinConfigurations;
       inherit (nixos) nixosConfigurations;
+      inherit (nixos) apps;
       inherit (devcontainer) homeConfigurations;
       homeManagerModules.devcontainer = import ./profiles/devcontainer/default.nix;
       formatter = macbook.formatter // devcontainer.formatter;

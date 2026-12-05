@@ -1,7 +1,10 @@
 { hostConfig, pkgs, ... }:
 {
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.limine.extraEntries = ''
+    /Windows
+      protocol: efi
+      path: guid(${hostConfig.windowsEspPartition}):/EFI/Microsoft/Boot/bootmgfw.efi
+  '';
   boot.kernelParams = [ "module_blacklist=nouveau" ];
 
   networking.hostName = hostConfig.hostname;

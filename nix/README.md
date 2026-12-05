@@ -23,6 +23,7 @@ NixOS、nix-darwin、Home Manager によるマルチプラットフォーム dot
 
 - `darwinConfigurations`
 - `nixosConfigurations`
+- `apps`（NixOS の再インストーラー）
 - `homeConfigurations`
 - `homeManagerModules.devcontainer`
 - `formatter`
@@ -39,6 +40,7 @@ nix/
 ├── pkgs/overlays/           # features/* で機能別に分割
 ├── modules/
 │   ├── darwin/              # nix-darwin system modules
+│   ├── nixos/               # NixOS system modules
 │   └── home/                # home-manager modules
 ├── profiles/
 │   ├── base/
@@ -76,6 +78,8 @@ nix/
 
 ### GitHub リポジトリを直接参照して適用
 
+`hosshii-nixos` の `switch` は Disko の GPT ラベルでインストール済みの環境で使う。旧ディスク構成から移行する場合は、先に [公式 NixOS USB からの再インストール](#公式-nixos-usb-からの再インストール)を行う。
+
 ```bash
 # macOS
 sudo nix run --refresh nix-darwin#darwin-rebuild -- switch --flake "github:Hosshii/dotfiles?dir=nix#Hoshiros-MacBook-Air"
@@ -93,6 +97,49 @@ nix run --refresh home-manager#home-manager -- switch --flake "github:Hosshii/do
 ### ローカル checkout を適用（`nix/` ディレクトリで実行）
 
 ### NixOS
+
+#### 公式 NixOS USB からの再インストール
+
+`hosshii-nixos` は Disko が生成するホスト別の GPT ラベルを使う。旧ディスク構成からの移行や SSD 交換時は、公式 NixOS USB から `install-hosshii-nixos` を実行する。インストーラーは対象の NixOS SSD の全データを消去する。Windows は別の SSD と EFI システムパーティションに保持する。対象ディスクは [`host.nix`](hosts/hosshii-nixos/host.nix) の `systemDisk`、マウント先は `/mnt`。
+
+インストーラーは Home Manager を省いた `hosshii-nixos-install` をビルドし、成功してから SSD を初期化する。USB のライブ環境で容量が気になる場合は、`df -h /nix/store /tmp /` で空きを確認する。Codex などの開発ツールは初回ログイン後に通常構成を適用すると入る。
+
+1. NixOS の個人データをバックアップし、`sudo efibootmgr -v` で起動順を控える。Secure Boot の署名鍵は `/var/lib/sbctl` を `sbctl` ディレクトリごとアーカイブして別端末に暗号化して保管し、取り出せることを確認する。既存の鍵がなければ、稼働中の NixOS の `nix/` で `sudo nix --extra-experimental-features 'nix-command flakes' shell --inputs-from . nixpkgs#sbctl --command sbctl create-keys` を実行してから保管する。
+
+   ```bash
+   backup_dir=$(mktemp -d "${XDG_RUNTIME_DIR:?}/secure-boot.XXXXXXXX")
+   (umask 077; sudo tar -C /var/lib -czf - sbctl > "$backup_dir/sbctl.tar.gz")
+   ```
+
+2. Secure Boot が有効な場合は、UEFI の鍵を保持したまま強制を一時停止する。公式 NixOS USB を UEFI モードで起動する。再インストーラーを含むリビジョンをチェックアウトし、`nix/` に移動する。署名鍵のアーカイブをライブ環境の root 専用ディレクトリに展開する。`ARCHIVE` に、取得した `sbctl` ディレクトリ入りアーカイブの絶対パスを指定して実行する。
+
+   ```bash
+   restore_dir=$(sudo mktemp -d /run/sbctl-restore.XXXXXXXX)
+   sudo tar -xzf "${ARCHIVE:?}" -C "$restore_dir"
+   KEYS="$restore_dir/sbctl"
+   ```
+
+3. SSD を交換する場合は、先に `host.nix` の `systemDisk` を新しい SSD の `/dev/disk/by-id/...` に更新する。同じ GPT ラベルを持つ旧 SSD は取り外す。ライブ環境の `/mnt` が未マウントで空であることを確かめ、事前確認で SSD のモデル、容量、パーティション、鍵を確認する。
+
+   ```bash
+   sudo nix --extra-experimental-features 'nix-command flakes' run .#install-hosshii-nixos -- --check --keys "$KEYS"
+   ```
+
+4. 対象 SSD を確認できたら本実行する。公式 Disko CLI の確認画面で消去対象の `/dev/disk/by-id/...` を確認し、`yes` を入力する。インストール後に Limine の署名確認結果を読み、対話で `hosshii` の初回ログイン用パスワードを設定する。
+
+   ```bash
+   sudo nix --extra-experimental-features 'nix-command flakes' run .#install-hosshii-nixos -- --keys "$KEYS"
+   ```
+
+5. USB を外し、Limine から NixOS と Windows の起動を確認する。署名鍵が UEFI に登録済みなら再利用する。初回登録時は UEFI を Setup Mode にし、NixOS の `sudo sbctl status` で確認してから `sudo sbctl enroll-keys --microsoft --firmware-builtin` を実行する。UEFI で Secure Boot を有効にし、Limine を起動順の先頭に設定する。再起動後、NixOS の `sudo sbctl status` と Windows の `msinfo32` で有効を確認する。
+
+6. インストールした NixOS にログインし、通常の環境を使い始めるときに、このリポジトリの `nix/` ディレクトリで以下を実行する。
+
+   ```bash
+   sudo nixos-rebuild switch --flake .#hosshii-nixos
+   ```
+
+#### インストール済み環境の更新
 
 最初の切り替えは `hosshii-nixos` のローカルコンソールから行う。新規ファイルを含む変更は Git が認識できる状態にしてから実行する。
 
