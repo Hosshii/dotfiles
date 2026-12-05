@@ -123,7 +123,7 @@ nix run --refresh home-manager#home-manager -- switch --flake "github:Hosshii/do
    sudo nix --extra-experimental-features 'nix-command flakes' run .#install-hosshii-nixos -- --check --keys "$KEYS"
    ```
 
-4. 対象 SSD を確認できたら本実行し、初期化の確認画面に表示された `/dev/disk/by-id/...` をコンソールで入力する。インストール後に Limine の署名確認結果を読み、対話で `hosshii` の初回ログイン用パスワードを設定する。
+4. 対象 SSD を確認できたら本実行する。公式 Disko CLI の確認画面で消去対象の `/dev/disk/by-id/...` を確認し、`yes` を入力する。インストール後に Limine の署名確認結果を読み、対話で `hosshii` の初回ログイン用パスワードを設定する。
 
    ```bash
    sudo nix --extra-experimental-features 'nix-command flakes' run .#install-hosshii-nixos -- --keys "$KEYS"

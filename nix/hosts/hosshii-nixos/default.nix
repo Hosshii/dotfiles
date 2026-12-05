@@ -40,6 +40,7 @@ in
 
   apps.${host.system}."install-${host.hostname}" = import ../../lib/nixos-installer {
     inherit (configuration) pkgs;
+    disko = inputs.disko.packages.${host.system}.disko;
     flake = inputs.self;
     configurationName = host.hostname;
     disk = configuration.config.disko.devices.disk.${host.hostname};

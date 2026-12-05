@@ -1,4 +1,5 @@
 { pkgs
+, disko
 , flake
 , configurationName
 , user
@@ -12,6 +13,7 @@ let
   installer = pkgs.writeShellApplication {
     inherit name;
     runtimeInputs = [
+      disko
       pkgs.coreutils
       pkgs.findutils
       pkgs.gnugrep

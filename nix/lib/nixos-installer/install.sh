@@ -136,17 +136,10 @@ if "$check_only"; then
   exit 0
 fi
 
-# ビルドの失敗が初期化後に判明しないよう、システムと Disko のスクリプトを先にビルドする。
+# システムのビルドに成功してから初期化に進む。Disko CLI も消去前にスクリプトをビルドする。
 nix_flags=(--extra-experimental-features 'nix-command flakes' --no-update-lock-file --no-link --print-out-paths)
-build_outputs="path:$installationFlake#nixosConfigurations.$installationConfiguration.config.system.build"
-system=$(nix build "${nix_flags[@]}" "$build_outputs.toplevel")
-disko_script=$(nix build "${nix_flags[@]}" "$build_outputs.diskoScript")
-
-# パイプなどから入力を受け取らず、端末でフルパスを入力してもらう。
-# ビルド中に接続状況が変わる場合に備え、確認入力の後、初期化の直前に対象ディスクを検査する。
-printf 'All data on %s will be erased. Type the full /dev/disk/by-id path to continue.\n' "$systemDisk" >&2
-read -r confirmation < /dev/tty
-[[ $confirmation == "$systemDisk" ]] || fail 'Confirmation did not match. Installation cancelled.'
+flake="path:$installationFlake"
+system=$(nix build "${nix_flags[@]}" "$flake#nixosConfigurations.$installationConfiguration.config.system.build.toplevel")
 
 # 固定の /mnt を共有するため、初期化からアンマウントまでインストーラーを一件ずつ実行する。
 umask 077
@@ -154,13 +147,14 @@ exec {mount_lock}>/run/nixos-installer.lock
 flock -n "$mount_lock" || fail 'Another NixOS installation is in progress.'
 check_mount_target
 check_key_bundle
+# システムのビルド中に接続状況が変わる場合に備え、Disko を呼ぶ前に対象ディスクを再検査する。
 check_disk
 mkdir -p -- "$target"
 trap 'if mountpoint -q "$target"; then umount -R "$target"; fi' EXIT
 
 # ここで初めてディスクを初期化する。ルートと ESP の両方がマウントされてから先へ進み、
 # ライブ環境の一時領域に鍵やインストール結果を書き込むことを防ぐ。
-"$disko_script"
+DISKO_SKIP_SWAP=1 disko --mode destroy,format,mount --flake "$flake#$installationConfiguration" < /dev/tty
 if ! mountpoint -q "$target" || ! mountpoint -q "$target/boot"; then
   fail 'Disko did not mount the root and EFI filesystems.'
 fi
