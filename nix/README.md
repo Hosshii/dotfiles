@@ -178,6 +178,15 @@ sudo nix run nix-darwin#darwin-rebuild -- build --flake .#Hoshiros-MacBook-Air
 sudo nix run nix-darwin#darwin-rebuild -- switch --flake .#Hoshiros-MacBook-Air
 ```
 
+Codex CLI のビルド済みパッケージを Numtide のキャッシュから取得する場合は、適用時にキャッシュの URL と公開鍵を指定できる。これらの引数は今回のシステムビルドに適用される。
+
+```bash
+sudo nix run nix-darwin#darwin-rebuild -- \
+  switch --flake '.#Hoshiros-MacBook-Air' \
+  --option extra-substituters 'https://cache.numtide.com' \
+  --option extra-trusted-public-keys 'niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g='
+```
+
 ### devcontainer
 
 ```bash
