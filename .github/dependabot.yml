@@ -6,6 +6,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 3
+      exclude:
+        - llm-agents
     groups:
       flake-inputs:
         patterns:
